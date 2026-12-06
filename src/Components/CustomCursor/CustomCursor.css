@@ -1,47 +1,129 @@
-/* CustomCursor.css */
-
-/* Hide the default cursor everywhere */
-*, *::before, *::after {
+.has-custom-cursor,
+.has-custom-cursor * {
   cursor: none !important;
 }
 
-/* ── Dot — snaps to mouse instantly ──────────────────────────────── */
-.c-dot {
-  position: fixed;
-  width: 8px;
-  height: 8px;
-  background: #c8a97e;          /* change to any color you like */
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 9999;
-  transform: translate(-50%, -50%);
+.has-custom-cursor input,
+.has-custom-cursor textarea {
+  cursor: text !important;
 }
 
-/* ── Ring — lags behind via JS lerp ─────────────────────────────── */
-.c-ring {
+.cursor {
   position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 200;
+}
+
+.cursor-dot,
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.cursor-dot::before {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--signal);
+  transition: transform 0.15s var(--ease);
+}
+
+.cursor-readout {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  white-space: nowrap;
+  transition: opacity 0.2s;
+}
+
+.cursor-ring {
+  width: 0;
+  height: 0;
+}
+
+.cursor-ring::before {
+  content: '';
+  position: absolute;
   width: 34px;
   height: 34px;
-  border: 1px solid rgba(200, 169, 126, 0.5);
+  margin: -17px 0 0 -17px;
+  border: 1px solid color-mix(in srgb, var(--signal) 55%, transparent);
   border-radius: 50%;
-  pointer-events: none;
-  z-index: 9998;
-  transform: translate(-50%, -50%);
-  /* Only CSS transition on size/color — position is driven by JS */
-  transition:
-    width  0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.35s;
+  transition: width 0.3s var(--ease), height 0.3s var(--ease), margin 0.3s var(--ease), border-radius 0.3s var(--ease),
+    background-color 0.3s, border-color 0.3s;
 }
 
-/* ── Hover state — ring expands over links/buttons ───────────────── */
-body.cursor-hover .c-ring {
-  width: 52px;
-  height: 52px;
-  border-color: rgba(200, 169, 126, 0.85);
+.cursor-tick {
+  position: absolute;
+  background: var(--signal);
+  transition: transform 0.3s var(--ease), opacity 0.3s;
 }
 
-/* ── Optional: squish dot on click ──────────────────────────────── */
-body:active .c-dot {
-  transform: translate(-50%, -50%) scale(0.6);
+.cursor-tick--t,
+.cursor-tick--b {
+  width: 1px;
+  height: 6px;
+  left: 0;
+}
+
+.cursor-tick--l,
+.cursor-tick--r {
+  width: 6px;
+  height: 1px;
+  top: 0;
+}
+
+.cursor-tick--t {
+  top: -24px;
+}
+
+.cursor-tick--b {
+  top: 18px;
+}
+
+.cursor-tick--l {
+  left: -24px;
+}
+
+.cursor-tick--r {
+  left: 18px;
+}
+
+.cursor-hover .cursor-ring::before {
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 10px;
+  border-color: var(--signal);
+  background: var(--signal-soft);
+}
+
+.cursor-hover .cursor-tick {
+  opacity: 0;
+}
+
+.cursor-hover .cursor-readout,
+.cursor-text .cursor-readout {
+  opacity: 0;
+}
+
+.cursor-down .cursor-dot::before {
+  transform: scale(2.2);
+}
+
+.cursor-text .cursor-ring,
+.cursor-text .cursor-dot,
+.cursor-hidden .cursor-ring,
+.cursor-hidden .cursor-dot {
+  opacity: 0;
 }

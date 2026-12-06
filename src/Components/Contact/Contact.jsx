@@ -1,212 +1,133 @@
 import './Contact.css';
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { FiCheck, FiCopy, FiGithub, FiLinkedin, FiSend, FiArrowUpRight } from 'react-icons/fi';
+import { useMail } from '../../hooks/useMail';
+import useCopyEmail from '../../hooks/useCopyEmail';
+import useMagnetic from '../../hooks/useMagnetic';
+import { EMAIL, PROFILE, SOCIALS } from '../../data/portfolio';
 
-const SOCIAL = [
-  { label: 'GitHub',   href: 'https://github.com/subratbhattarai' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/subrat-bhattarai/' },
-];
-
-// ── Simple EmailJS integration ────────────────────────────────────────
-// npm install @emailjs/browser
-// Replace SERVICE_ID, TEMPLATE_ID, PUBLIC_KEY with your EmailJS credentials
-// Or swap sendEmail() for any other email API you prefer
-async function sendEmail({ name, email, message }) {
-  // const emailjs = await import('@emailjs/browser');
-  // return emailjs.send('SERVICE_ID', 'TEMPLATE_ID', { name, email, message }, 'PUBLIC_KEY');
-  // ↑ Uncomment once you have EmailJS set up.
-  // For now, simulates a 1.5s send:
-  return new Promise((res) => setTimeout(res, 1500));
-}
+const DEFAULT_SUBJECT = 'Hello from your portfolio';
+const SOCIAL_ICONS = { github: FiGithub, linkedin: FiLinkedin };
 
 export default function Contact() {
-  const [form,   setForm]   = useState({ name: '', email: '', message: '' });
-  const [status, setStatus] = useState('idle'); // idle | sending | sent | error
+  const { openMail } = useMail();
+  const { copied, copy } = useCopyEmail();
+  const sendRef = useMagnetic();
+  const [form, setForm] = useState({ name: '', subject: '', message: '' });
+  const [error, setError] = useState('');
 
-  const handle = (e) =>
+  const update = (e) => {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+    if (error) setError('');
+  };
 
-  const submit = async (e) => {
+  const submit = (e) => {
     e.preventDefault();
-    if (!form.name || !form.email || !form.message) return;
-    setStatus('sending');
-    try {
-      await sendEmail(form);
-      setStatus('sent');
-      setForm({ name: '', email: '', message: '' });
-    } catch {
-      setStatus('error');
+    if (!form.message.trim()) {
+      setError('Write a message first, then pick your mail app.');
+      return;
     }
+    const signature = form.name.trim() ? `\n\n— ${form.name.trim()}` : '';
+    openMail({ subject: form.subject.trim() || DEFAULT_SUBJECT, body: `${form.message.trim()}${signature}` });
   };
 
   return (
-    <section className="co-root">
-      <div className="co-inner">
-        {/* header */}
-        <motion.div
-          className="co-header"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <p className="co-eyebrow">
-            <span className="co-eyebrow-line" />
-            Get in touch
-          </p>
-          <h2 className="co-title">
-            Say <em>Hello</em>
-          </h2>
-          <p className="co-subtitle">
-            Open to new opportunities, collaborations, or just a conversation.
-            Fill in the form or reach me directly at{' '}
-            <a href="mailto:subratbhattarai7@gmail.com" className="co-email-link">
-              subratbhattarai7@gmail.com
-            </a>
-          </p>
-        </motion.div>
-
-        <div className="co-body">
-          {/* ── Contact form ── */}
-          <motion.form
-            className="co-form"
-            onSubmit={submit}
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            noValidate
-          >
-            <div className="co-form-row">
-              <div className="co-field">
-                <label className="co-label" htmlFor="co-name">Name</label>
-                <input
-                  id="co-name"
-                  className="co-input"
-                  name="name"
-                  type="text"
-                  placeholder="Your Name"
-                  value={form.name}
-                  onChange={handle}
-                  required
-                  autoComplete="name"
-                />
-              </div>
-              <div className="co-field">
-                <label className="co-label" htmlFor="co-email">Email</label>
-                <input
-                  id="co-email"
-                  className="co-input"
-                  name="email"
-                  type="email"
-                  placeholder="...@mail.com"
-                  value={form.email}
-                  onChange={handle}
-                  required
-                  autoComplete="email"
-                />
-              </div>
-            </div>
-
-            <div className="co-field">
-              <label className="co-label" htmlFor="co-message">Message</label>
-              <textarea
-                id="co-message"
-                className="co-input co-textarea"
-                name="message"
-                placeholder="Tell me about your project or just say hi..."
-                value={form.message}
-                onChange={handle}
-                required
-                rows={6}
-              />
-            </div>
-
-            <div className="co-form-footer">
-              <button
-                type="submit"
-                className="co-submit"
-                disabled={status === 'sending' || status === 'sent'}
-              >
-                {status === 'sending' ? (
-                  <>Sending<span className="co-dots" aria-hidden="true" /></>
-                ) : status === 'sent' ? (
-                  <>Something went wrong — try emailing directly. Thanks!</>
-                ) : (
-                  <>Send message <span aria-hidden="true">→</span></>
-                )}
-              </button>
-
-              <AnimatePresence>
-                {status === 'error' && (
-                  <motion.p
-                    className="co-error"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                  >
-                    Something went wrong — try emailing directly.
-                  </motion.p>
-                )}
-              </AnimatePresence>
-            </div>
-          </motion.form>
-
-          {/* ── Side info ── */}
-          <motion.div
-            className="co-side"
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className="co-info-block">
-              <p className="co-info-label">Location</p>
-              <p className="co-info-value">Dubuque, Iowa</p>
-            </div>
-            <div className="co-info-block">
-              <p className="co-info-label">Availability</p>
-              <p className="co-info-value">
-                <span className="co-available-dot" aria-hidden="true" />
-                Open to work
-              </p>
-            </div>
-            <div className="co-info-block">
-              <p className="co-info-label">Socials</p>
-              <ul className="co-socials">
-                {SOCIAL.map(({ label, href }) => (
-                  <li key={label}>
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="co-social-link"
-                    >
-                      {label} <span aria-hidden="true">↗</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </motion.div>
-        </div>
-
-        {/* footer strip */}
-        <motion.div
-          className="co-footer-strip"
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8, delay: 0.3 }}
-        >
-          <p className="co-footer-copy">
-            © {new Date().getFullYear()} Subrat Bhattarai
-          </p>
-          <p className="co-footer-made">
-            Designed &amp; built by Subrat Bhattarai
-          </p>
-        </motion.div>
+    <section className="section co-section" id="contact">
+      <div className="section-head">
+        <h2 className="section-title">
+          <span className="prompt">~/</span>contact
+        </h2>
+        <p className="section-note">
+          Write your note here and it opens in Outlook, Gmail or your mail app, ready to send to me.
+        </p>
       </div>
+
+      <div className="co-grid">
+        <form className="window co-compose" onSubmit={submit} noValidate>
+          <div className="window-bar">
+            <span className="window-dots" aria-hidden="true"><span /><span /><span /></span>
+            new message
+          </div>
+
+          <div className="co-field co-field--static">
+            <span className="co-label">To</span>
+            <span className="co-to">{EMAIL}</span>
+            <button type="button" className="co-copy" onClick={copy} aria-label="Copy email address">
+              {copied ? <FiCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}
+              <span>{copied ? 'Copied' : 'Copy'}</span>
+            </button>
+          </div>
+          <label className="co-field">
+            <span className="co-label">From</span>
+            <input name="name" value={form.name} onChange={update} placeholder="Your name" autoComplete="name" />
+          </label>
+          <label className="co-field">
+            <span className="co-label">Subject</span>
+            <input name="subject" value={form.subject} onChange={update} placeholder={DEFAULT_SUBJECT} />
+          </label>
+          <label className="co-field co-field--area">
+            <span className="sr-only">Message</span>
+            <textarea
+              name="message"
+              value={form.message}
+              onChange={update}
+              rows={7}
+              placeholder="Hi Subrat, I'd like to talk about an internship on our ML team…"
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'co-error' : undefined}
+            />
+          </label>
+
+          <div className="co-actions">
+            {error ? (
+              <p className="co-error" id="co-error" role="alert">{error}</p>
+            ) : (
+              <p className="co-hint">You'll choose Outlook, Gmail or your mail app next.</p>
+            )}
+            <button ref={sendRef} type="submit" className="btn btn--primary">
+              <FiSend aria-hidden="true" /> Choose mail app
+            </button>
+          </div>
+        </form>
+
+        <div className="co-side">
+          <dl className="co-facts">
+            <div>
+              <dt>location</dt>
+              <dd>{PROFILE.location}</dd>
+            </div>
+            <div>
+              <dt>status</dt>
+              <dd className="co-status">{PROFILE.status}</dd>
+            </div>
+            <div>
+              <dt>email</dt>
+              <dd>
+                <button className="co-inline-mail" onClick={() => openMail()}>{EMAIL}</button>
+              </dd>
+            </div>
+          </dl>
+          <ul className="co-socials">
+            {SOCIALS.map(({ id, label, href }) => {
+              const Icon = SOCIAL_ICONS[id];
+              return (
+                <li key={id}>
+                  <a href={href} target="_blank" rel="noreferrer" className="co-social">
+                    <Icon aria-hidden="true" />
+                    <span>{label}</span>
+                    <FiArrowUpRight className="co-social-arrow" aria-hidden="true" />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+
+      <footer className="co-footer">
+        <span>© {new Date().getFullYear()} Subrat Bhattarai</span>
+        <span>Built with React and a canvas full of neurons. Deployed on GitHub Pages.</span>
+      </footer>
     </section>
   );
 }

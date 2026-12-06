@@ -1,66 +1,89 @@
-// CustomCursor.jsx
-import { useRef, useEffect } from 'react';
 import './CustomCursor.css';
+import { useEffect, useRef, useState } from 'react';
+
+const RING_LERP = 0.18;
+const INTERACTIVE = 'a, button, [role="option"], summary, label';
+const TEXT_INPUT = 'input, textarea';
+
+function canUseCustomCursor() {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(pointer: fine)').matches &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
 
 export default function CustomCursor() {
-  const dotRef  = useRef(null);
+  const [enabled] = useState(canUseCustomCursor);
+  const dotRef = useRef(null);
   const ringRef = useRef(null);
-  const mouse   = useRef({ x: 0, y: 0 });
-  const ring    = useRef({ x: 0, y: 0 });
-  const rafRef  = useRef(null);
+  const readoutRef = useRef(null);
 
   useEffect(() => {
-    // 1. Track raw mouse position → move dot instantly
+    if (!enabled) return undefined;
+    const root = document.documentElement;
+    root.classList.add('has-custom-cursor');
+
+    const mouse = { x: -100, y: -100 };
+    const ring = { x: -100, y: -100 };
+    let frameId = null;
+
     const onMove = (e) => {
-      mouse.current = { x: e.clientX, y: e.clientY };
-      if (dotRef.current) {
-        dotRef.current.style.left = e.clientX + 'px';
-        dotRef.current.style.top  = e.clientY + 'px';
-      }
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      dotRef.current.style.transform = `translate3d(${mouse.x}px, ${mouse.y}px, 0)`;
+      readoutRef.current.textContent = `${String(Math.round(mouse.x)).padStart(4, '0')} ${String(Math.round(mouse.y)).padStart(4, '0')}`;
+      root.classList.remove('cursor-hidden');
     };
 
-    // 2. Hover state → make ring bigger over clickable things
-    const onEnter = () => document.body.classList.add('cursor-hover');
-    const onLeave = () => document.body.classList.remove('cursor-hover');
-
-    const addHoverListeners = () => {
-      document.querySelectorAll('a, button, [role="button"]').forEach(el => {
-        el.addEventListener('mouseenter', onEnter);
-        el.addEventListener('mouseleave', onLeave);
-      });
+    const onOver = (e) => {
+      const target = e.target;
+      root.classList.toggle('cursor-hover', Boolean(target.closest?.(INTERACTIVE)));
+      root.classList.toggle('cursor-text', Boolean(target.closest?.(TEXT_INPUT)));
     };
 
-    // 3. RAF loop — lerp the ring toward the mouse
+    const onDown = () => root.classList.add('cursor-down');
+    const onUp = () => root.classList.remove('cursor-down');
+    const onLeave = () => root.classList.add('cursor-hidden');
+
     const animate = () => {
-      // LERP: ring creeps toward mouse at 12% per frame
-      ring.current.x += (mouse.current.x - ring.current.x) * 0.12;
-      ring.current.y += (mouse.current.y - ring.current.y) * 0.12;
-
-      if (ringRef.current) {
-        ringRef.current.style.left = ring.current.x + 'px';
-        ringRef.current.style.top  = ring.current.y + 'px';
-      }
-      rafRef.current = requestAnimationFrame(animate);
+      ring.x += (mouse.x - ring.x) * RING_LERP;
+      ring.y += (mouse.y - ring.y) * RING_LERP;
+      ringRef.current.style.transform = `translate3d(${ring.x}px, ${ring.y}px, 0)`;
+      frameId = requestAnimationFrame(animate);
     };
 
-    document.addEventListener('mousemove', onMove, { passive: true });
-    addHoverListeners();
-    rafRef.current = requestAnimationFrame(animate);
-
-    // Hide default cursor
-    document.body.style.cursor = 'none';
+    document.addEventListener('pointermove', onMove, { passive: true });
+    document.addEventListener('pointerover', onOver, { passive: true });
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('pointerup', onUp);
+    document.documentElement.addEventListener('mouseleave', onLeave);
+    frameId = requestAnimationFrame(animate);
 
     return () => {
-      document.removeEventListener('mousemove', onMove);
-      cancelAnimationFrame(rafRef.current);
-      document.body.style.cursor = '';
+      cancelAnimationFrame(frameId);
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerover', onOver);
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('pointerup', onUp);
+      document.documentElement.removeEventListener('mouseleave', onLeave);
+      root.classList.remove('has-custom-cursor', 'cursor-hover', 'cursor-text', 'cursor-down', 'cursor-hidden');
     };
-  }, []);
+  }, [enabled]);
+
+  if (!enabled) return null;
 
   return (
-    <>
-      <div ref={dotRef}  className="c-dot"  aria-hidden="true" />
-      <div ref={ringRef} className="c-ring" aria-hidden="true" />
-    </>
+    <div className="cursor" aria-hidden="true">
+      <div ref={ringRef} className="cursor-ring">
+        <span className="cursor-tick cursor-tick--t" />
+        <span className="cursor-tick cursor-tick--r" />
+        <span className="cursor-tick cursor-tick--b" />
+        <span className="cursor-tick cursor-tick--l" />
+      </div>
+      <div ref={dotRef} className="cursor-dot">
+        <span ref={readoutRef} className="cursor-readout" />
+      </div>
+    </div>
   );
 }

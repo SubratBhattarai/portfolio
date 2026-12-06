@@ -1,66 +1,138 @@
 import './Content.css';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { FiArrowDown, FiSend } from 'react-icons/fi';
+import NeuralField from '../NeuralField/NeuralField';
+import useMagnetic from '../../hooks/useMagnetic';
+import { useMail } from '../../hooks/useMail';
+import { NEOFETCH, PROFILE } from '../../data/portfolio';
 
-const FADE_UP = (delay = 0) => ({
-  initial:    { opacity: 0, y: 24 },
-  whileInView:{ opacity: 1, y: 0  },
-  viewport:   { once: true },
-  transition: { duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] },
+const COMMAND = 'whoami';
+const TYPE_DELAY_MS = 75;
+const NAME_DELAY_MS = 38;
+const ASCII_LOGO = [
+  '█████  █████ ',
+  '██     ██  ██',
+  '█████  █████ ',
+  '   ██  ██  ██',
+  '█████  █████ ',
+];
+
+function useTypedSequence() {
+  const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [command, setCommand] = useState(reduceMotion ? COMMAND : '');
+  const [name, setName] = useState(reduceMotion ? PROFILE.name : '');
+  const [done, setDone] = useState(reduceMotion);
+
+  useEffect(() => {
+    if (reduceMotion) return undefined;
+    const timers = [];
+    const commandStart = 350;
+    COMMAND.split('').forEach((_, i) => {
+      timers.push(setTimeout(() => setCommand(COMMAND.slice(0, i + 1)), commandStart + i * TYPE_DELAY_MS));
+    });
+    const nameStart = commandStart + COMMAND.length * TYPE_DELAY_MS + 260;
+    PROFILE.name.split('').forEach((_, i) => {
+      timers.push(setTimeout(() => setName(PROFILE.name.slice(0, i + 1)), nameStart + i * NAME_DELAY_MS));
+    });
+    timers.push(setTimeout(() => setDone(true), nameStart + PROFILE.name.length * NAME_DELAY_MS + 120));
+    return () => timers.forEach(clearTimeout);
+  }, [reduceMotion]);
+
+  return { command, name, done };
+}
+
+const reveal = (delay) => ({
+  initial: { opacity: 0, y: 14 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] },
 });
 
-export default function Content() {
+function Neofetch({ repoCount }) {
+  const rows = [...NEOFETCH];
+  rows.splice(5, 0, {
+    key: 'repos',
+    value: repoCount === null ? 'fetching from GitHub…' : `${repoCount} public, live from GitHub`,
+    tone: repoCount === null ? 'dim' : undefined,
+  });
+
   return (
-    <section className="ct-root">
-      {/* decorative corner marks */}
-      <span className="ct-corner ct-corner--tr" aria-hidden="true" />
-      <span className="ct-corner ct-corner--bl" aria-hidden="true" />
-
-      <div className="ct-inner">
-        {/* eyebrow */}
-        <motion.p className="ct-eyebrow" {...FADE_UP(0)}>
-          <span className="ct-eyebrow-line" />
-          Machine learning Engineer/ Student
-        </motion.p>
-
-        {/* name */}
-        <motion.h1 className="ct-name" {...FADE_UP(0.1)}>
-          Subrat<br /><em>Bhattarai</em>
-        </motion.h1>
-
-        {/* tagline */}
-        <motion.p className="ct-tagline" {...FADE_UP(0.2)}>
-          A student of mathematics and computer science at Loras College, I have a strong interest in artificial intelligence and machine learning. 
-          I've developed systems for object detection and facial recognition, 
-          and I'm now delving deeply into GANs and LSTMs for generative projects. 
-          In order to put my skills to use solving actual AI problems, 
-          I'm searching for internship opportunities.
-        </motion.p>
-
-        {/* CTAs */}
-        <motion.div className="ct-actions" {...FADE_UP(0.3)}>
-          <a className="ct-btn ct-btn--primary" href="#projects">
-            View my work <span aria-hidden="true">→</span>
-          </a>
-        </motion.div>
-
-        {/* stats row */}
-        <motion.div className="ct-stats" {...FADE_UP(0.4)}>
-          {[
-            { value: '3+',  label: 'Years experience' },
-            { value: '20+', label: 'Projects'  },
-          ].map(({ value, label }) => (
-            <div className="ct-stat" key={label}>
-              <span className="ct-stat-value">{value}</span>
-              <span className="ct-stat-label">{label}</span>
+    <div className="window hero-neofetch">
+      <div className="window-bar">
+        <span className="window-dots" aria-hidden="true"><span /><span /><span /></span>
+        subrat@loras: ~ — neofetch
+      </div>
+      <div className="neofetch-body">
+        <pre className="neofetch-logo" aria-hidden="true">{ASCII_LOGO.join('\n')}</pre>
+        <dl className="neofetch-info">
+          <div className="neofetch-head">
+            <span className="neofetch-user">subrat</span>@<span className="neofetch-user">loras</span>
+          </div>
+          {rows.map(({ key, value, tone }) => (
+            <div className="neofetch-row" key={key}>
+              <dt>{key}</dt>
+              <dd className={tone ? `neofetch-${tone}` : undefined}>{value}</dd>
             </div>
           ))}
-        </motion.div>
+          <div className="neofetch-swatches" aria-hidden="true">
+            {['--loss', '--amber', '--signal', '--text-dim', '--line-strong', '--text'].map((v) => (
+              <span key={v} style={{ background: `var(${v})` }} />
+            ))}
+          </div>
+        </dl>
       </div>
+    </div>
+  );
+}
 
-      {/* scroll cue */}
-      <div className="ct-scroll-cue" aria-hidden="true">
-        <span>scroll</span>
-        <div className="ct-scroll-line" />
+export default function Hero({ repoCount }) {
+  const { command, name, done } = useTypedSequence();
+  const { openMail } = useMail();
+  const primaryRef = useMagnetic();
+  const secondaryRef = useMagnetic();
+
+  return (
+    <section className="hero" id="top">
+      <NeuralField />
+      <div className="hero-inner">
+        <div className="hero-copy">
+          <p className="hero-prompt" aria-hidden="true">
+            <span className="hero-prompt-user">subrat@loras</span>:<span className="hero-prompt-path">~</span>$ {command}
+            {!name && <span className="hero-caret" />}
+          </p>
+          <h1 className="hero-name" aria-label={PROFILE.name}>
+            <span aria-hidden="true">{name}</span>
+            {name && <span className="hero-caret hero-caret--big" aria-hidden="true" />}
+          </h1>
+
+          {done && (
+            <>
+              <motion.p className="hero-role" {...reveal(0)}>
+                {PROFILE.role}
+              </motion.p>
+              <motion.p className="hero-summary" {...reveal(0.08)}>
+                {PROFILE.summary}
+              </motion.p>
+              <motion.div className="hero-actions" {...reveal(0.16)}>
+                <a ref={primaryRef} className="btn btn--primary" href="#projects">
+                  See projects <FiArrowDown aria-hidden="true" />
+                </a>
+                <button ref={secondaryRef} className="btn btn--ghost" onClick={() => openMail()}>
+                  <FiSend aria-hidden="true" /> Message me
+                </button>
+              </motion.div>
+              <motion.p className="hero-hint" {...reveal(0.24)}>
+                Move your cursor through the network. Click empty space to send a pulse.
+              </motion.p>
+            </>
+          )}
+        </div>
+
+        {done && (
+          <motion.div className="hero-side" {...reveal(0.12)}>
+            <Neofetch repoCount={repoCount} />
+          </motion.div>
+        )}
       </div>
     </section>
   );

@@ -1,0 +1,225 @@
+.gh-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 1.75rem;
+  align-items: start;
+}
+
+.gh-window-body {
+  padding: 0.5rem 0;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+.gh-log li + li {
+  border-top: 1px dashed var(--line);
+}
+
+.gh-log-row {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr) auto;
+  gap: 0.9rem;
+  padding: 0.65rem 1.1rem;
+  transition: background-color 0.2s;
+}
+
+.gh-log-row:hover {
+  background: var(--signal-soft);
+}
+
+.gh-sha {
+  color: var(--amber);
+}
+
+.gh-log-text {
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gh-repo {
+  color: var(--signal);
+}
+
+.gh-time {
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.gh-empty {
+  padding: 1rem 1.1rem;
+  color: var(--text-dim);
+  line-height: 1.7;
+}
+
+.gh-empty a {
+  color: var(--signal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.gh-loading {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem;
+}
+
+.gh-loading li {
+  height: 0.7rem;
+  border-radius: 2px;
+  background: var(--line);
+  animation: gh-pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes gh-pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+
+.gh-side-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.gh-side-title {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.gh-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--signal);
+}
+
+.gh-profile:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.gh-repos {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+
+.gh-repo-card {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.85rem 0.25rem;
+  border-bottom: 1px solid var(--line);
+  transition: padding 0.25s var(--ease), background-color 0.2s;
+}
+
+.gh-repo-card:hover {
+  padding-left: 0.75rem;
+  background: var(--signal-soft);
+}
+
+.gh-repo-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.gh-repo-name svg {
+  color: var(--text-faint);
+  transition: transform 0.25s var(--ease), color 0.2s;
+}
+
+.gh-repo-card:hover .gh-repo-name svg {
+  color: var(--signal);
+  transform: translate(2px, -2px);
+}
+
+.gh-repo-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 0.88rem;
+}
+
+.gh-repo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-faint);
+}
+
+.gh-repo-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.gh-repo-meta i,
+.gh-langs-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.gh-langs {
+  margin-top: 1.25rem;
+}
+
+.gh-langs-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  gap: 2px;
+}
+
+.gh-langs-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-top: 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-dim);
+}
+
+.gh-langs-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.gh-langs-legend span {
+  color: var(--text-faint);
+}
+
+@media (max-width: 900px) {
+  .gh-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .gh-log-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .gh-sha {
+    display: none;
+  }
+}
